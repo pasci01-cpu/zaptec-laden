@@ -89,6 +89,11 @@
   #lock form { background:#fff; border-radius:16px; padding:28px; width:min(360px, 90vw); box-shadow:0 10px 40px rgba(0,0,0,.3); }
   #lock h2 { margin:0 0 6px; } #lock input { width:100%; margin:14px 0 10px; padding:10px; }
   #lock button { width:100%; padding:10px; }
+  th.c, td.c { text-align:center; }
+  tr.paid td { color:var(--muted); } tr.paid td b { color:var(--muted); }
+  .ok { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; background:var(--green); color:#fff; font-weight:700; font-size:13px; }
+  .open { font-size:11px; font-weight:600; color:var(--amber); background:#fdf1dc; border-radius:99px; padding:2px 8px; }
+  tfoot td { background:#faf9f7; border-bottom:0; } .open-sum { color:var(--amber); }
   .two { display:grid; gap:16px; grid-template-columns:1fr 1fr; } @media (max-width: 900px) { .two { grid-template-columns:1fr; } }
 </style>
 </head>
@@ -531,9 +536,15 @@ function tables() {
     g.n++; g.kwh += s.energy_kwh || 0; g.chf += s.cost_chf || 0; g.cheap += s._cheap; g.exp += s._exp; }); return o; };
   const share = g => g.cheap + g.exp ? n(g.cheap / (g.cheap + g.exp) * 100, 0) + " %" : "–";
   const yr = grp(s => s.start.slice(0, 4) + "|" + s.charger);
-  $("t-year").innerHTML = `<table><thead><tr><th>Jahr</th><th>Station</th><th class="n">Sitz.</th><th class="n">kWh</th><th class="n">CHF</th><th class="n">Rp/kWh</th><th class="n">günstig</th></tr></thead><tbody>` +
-    Object.entries(yr).sort().reverse().map(([k, g]) => { const [y, st] = k.split("|");
-      return `<tr><td>${y}</td><td><span class="dot" style="background:${COL[st]}"></span> ${st}</td><td class="n">${g.n}</td><td class="n">${n(g.kwh, 0)}</td><td class="n"><b>${n(g.chf)}</b></td><td class="n">${g.kwh ? n(g.chf / g.kwh * 100, 1) : "–"}</td><td class="n">${share(g)}</td></tr>`; }).join("") + `</tbody></table>`;
+  const paid = (DATA && DATA.paid) || {};
+  const isPaid = (y, st) => paid[y] === true || (Array.isArray(paid[y]) && paid[y].includes(st));
+  let open = 0, done = 0;
+  const yrRows = Object.entries(yr).sort().reverse().map(([k, g]) => { const [y, st] = k.split("|"), p = isPaid(y, st);
+    if (p) done += g.chf; else open += g.chf;
+    return `<tr${p ? ' class="paid"' : ""}><td>${y}</td><td><span class="dot" style="background:${COL[st]}"></span> ${st}</td><td class="n">${g.n}</td><td class="n">${n(g.kwh, 0)}</td><td class="n"><b>${n(g.chf)}</b></td><td class="n">${g.kwh ? n(g.chf / g.kwh * 100, 1) : "–"}</td><td class="n">${share(g)}</td>
+      <td class="c">${p ? '<span class="ok" title="bezahlt">✓</span>' : '<span class="open">offen</span>'}</td></tr>`; }).join("");
+  $("t-year").innerHTML = `<table><thead><tr><th>Jahr</th><th>Station</th><th class="n">Sitz.</th><th class="n">kWh</th><th class="n">CHF</th><th class="n">Rp/kWh</th><th class="n">günstig</th><th class="c">Bezahlt</th></tr></thead><tbody>` +
+    yrRows + `</tbody>` + (yrRows ? `<tfoot><tr><td colspan="4"><b>Offen</b> <span class="sub">· bezahlt CHF ${n(done)}</span></td><td class="n"><b class="open-sum">CHF ${n(open)}</b></td><td colspan="3"></td></tr></tfoot>` : "") + `</table>`;
   const us = grp(s => s.user + "|" + (s.tokenName || "–") + "|" + s.charger);
   $("t-user").innerHTML = `<table><thead><tr><th>Nutzer</th><th>Karte</th><th>Station</th><th class="n">Sitz.</th><th class="n">kWh</th><th class="n">CHF</th></tr></thead><tbody>` +
     Object.entries(us).sort((a, b) => b[1].chf - a[1].chf).map(([k, g]) => { const [u, c, st] = k.split("|");

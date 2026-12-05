@@ -1,0 +1,6 @@
+{
+  "_info": "Bezahlte Jahre für die Jahresübersicht. true = alle Stationen; oder Liste, z.B. \"2025\": [\"Zorten\"]. Nach dem Ändern wird die Seite automatisch neu gebaut.",
+  "2022": true,
+  "2023": true,
+  "2024": true
+}

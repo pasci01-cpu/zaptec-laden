@@ -55,8 +55,11 @@ def main():
     sessions = [{k: v for k, v in s.items() if k not in DROP} for s in sessions]
     sessions.sort(key=lambda s: s["start"] or "", reverse=True)
 
+    paid_file = HERE / "paid.json"
+    paid = {k: v for k, v in json.loads(paid_file.read_text(encoding="utf-8")).items()
+            if not k.startswith("_")} if paid_file.exists() else {}
     payload = json.dumps({"generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-                          "status": status, "sessions": sessions}, ensure_ascii=False).encode()
+                          "status": status, "sessions": sessions, "paid": paid}, ensure_ascii=False).encode()
 
     if OUT.exists():
         shutil.rmtree(OUT)
