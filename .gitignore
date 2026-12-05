@@ -1,0 +1,8 @@
+# Zugangsdaten & Caches – niemals committen
+.env
+.token.json
+.elcom_cache.json
+__pycache__/
+site/
+*.csv
+*.json.bak

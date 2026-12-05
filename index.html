@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Zaptec – Laden Obfelden & Zorten</title>
+<style>
+  :root {
+    --bg:#f4f2ee; --card:#fff; --ink:#1c2b2a; --muted:#6f7472; --line:#ebe8e3; --accent:#8a6a3f;
+    --green:#1f9d55; --amber:#d98a04; --red:#c0392b; --head:#1d3330;
+    --obf:#2f6f8f; --zor:#c2763a; --cheap:#3aa676; --exp:#e0703a; --win:#5a7fc4; --sum:#e6b83c; --avg:#a3a3a3;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:var(--head); color:#fff; }
+  .hwrap { max-width:1280px; margin:auto; padding:18px 24px; display:flex; align-items:center; gap:16px; }
+  .hwrap h1 { font-size:20px; margin:0; flex:1; font-weight:650; letter-spacing:.2px; }
+  .hwrap .sub { color:#b9c7c4; }
+  .wrap { max-width:1280px; margin:auto; padding:20px 24px 60px; }
+  h2 { font-size:16px; margin:28px 0 12px; font-weight:650; }
+  .sub { color:var(--muted); font-size:13px; }
+  .card { background:var(--card); border-radius:14px; padding:18px; box-shadow:0 1px 3px rgba(0,0,0,.07); }
+  .grid { display:grid; gap:16px; }
+  .g2 { grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); }
+  .g-charts { grid-template-columns:2fr 1fr; }
+  .g-charts2 { grid-template-columns:1fr 1fr; }
+  @media (max-width: 900px) { .g-charts, .g-charts2 { grid-template-columns:1fr; } }
+
+  /* status */
+  .st-top { display:flex; justify-content:space-between; align-items:center; }
+  .st-name { font-weight:650; font-size:18px; display:flex; align-items:center; gap:8px; }
+  .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
+  .pill { font-size:12px; padding:3px 10px; border-radius:99px; color:#fff; font-weight:600; }
+  .st-mode { margin-top:10px; font-weight:600; }
+  .st-big { font-size:28px; font-weight:750; margin-top:4px; }
+  .st-big small { font-size:14px; color:var(--muted); font-weight:500; }
+
+  /* filters */
+  .filters { position:sticky; top:0; z-index:5; background:rgba(244,242,238,.96); backdrop-filter:blur(6px);
+             padding:12px 0; margin-top:8px; border-bottom:1px solid var(--line); }
+  .frow { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
+  label { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:3px; }
+  input, select { font:inherit; font-size:14px; padding:7px 9px; border:1px solid #d6d2cb; border-radius:9px; background:#fff; color:var(--ink); }
+  .chips { display:flex; gap:6px; }
+  .chip { border:1px solid #d6d2cb; background:#fff; border-radius:99px; padding:7px 13px; font-size:14px; cursor:pointer; user-select:none; }
+  .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  button, a.btn { font:inherit; font-size:14px; font-weight:600; border:0; border-radius:9px; padding:8px 14px; cursor:pointer; color:#fff; background:var(--accent); text-decoration:none; }
+  button.ghost { background:#fff; color:var(--ink); border:1px solid #d6d2cb; }
+  .active-f { margin-top:8px; display:flex; gap:6px; flex-wrap:wrap; }
+  .af { font-size:12px; background:#e8e3da; border-radius:99px; padding:2px 9px; }
+
+  /* kpis */
+  .kpis { display:grid; gap:12px; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); margin-top:16px; }
+  .kpi { background:var(--card); border-radius:12px; padding:12px 14px; box-shadow:0 1px 2px rgba(0,0,0,.06); }
+  .kpi b { display:block; font-size:21px; margin-top:2px; font-weight:750; }
+  .kpi .sub { font-size:12px; }
+
+  /* charts */
+  .ch-title { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .ch-title h3 { margin:0; font-size:14px; font-weight:650; }
+  .seg { display:flex; border:1px solid #d6d2cb; border-radius:8px; overflow:hidden; }
+  .seg span { padding:3px 10px; font-size:12px; cursor:pointer; }
+  .seg span.on { background:var(--ink); color:#fff; }
+  svg text { font-size:11px; fill:var(--muted); }
+  .legend { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin-top:6px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+  .tip { position:fixed; pointer-events:none; background:var(--ink); color:#fff; font-size:12px; padding:6px 9px; border-radius:7px; z-index:20; display:none; white-space:nowrap; }
+
+  /* tables */
+  .tbl { background:var(--card); border-radius:14px; overflow:auto; box-shadow:0 1px 3px rgba(0,0,0,.07); }
+  table { border-collapse:collapse; width:100%; font-size:13.5px; white-space:nowrap; }
+  th, td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:left; }
+  th { position:sticky; top:0; background:#faf9f7; font-weight:600; color:var(--muted); cursor:pointer; font-size:12.5px; }
+  th.n, td.n { text-align:right; font-variant-numeric:tabular-nums; }
+  tr.s:hover { background:#faf7f2; cursor:pointer; }
+  tr.d td { background:#fcfbf9; white-space:normal; }
+  .tag { display:inline-block; font-size:11px; padding:1px 7px; border-radius:99px; background:#eee; margin-right:3px; }
+  .tag.card { background:#e3eefc; font-weight:600; }
+  .tag.aborted, .tag.voided { background:#fde2df; } .tag.offline { background:#fff1d6; }
+  .bar { display:inline-block; width:54px; height:7px; border-radius:4px; background:var(--exp); overflow:hidden; vertical-align:middle; }
+  .bar i { display:block; height:100%; background:var(--cheap); }
+  .det { display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:4px 20px; font-size:13px; }
+  .det span { color:var(--muted); }
+  .pager { display:flex; gap:8px; align-items:center; justify-content:flex-end; padding:10px; font-size:13px; color:var(--muted); }
+  .pager button { padding:5px 10px; }
+  #msg { color:var(--muted); margin:8px 0; }
+  .err { color:var(--red); }
+  #lock { position:fixed; inset:0; background:var(--head); z-index:50; display:none; align-items:center; justify-content:center; }
+  #lock form { background:#fff; border-radius:16px; padding:28px; width:min(360px, 90vw); box-shadow:0 10px 40px rgba(0,0,0,.3); }
+  #lock h2 { margin:0 0 6px; } #lock input { width:100%; margin:14px 0 10px; padding:10px; }
+  #lock button { width:100%; padding:10px; }
+  .two { display:grid; gap:16px; grid-template-columns:1fr 1fr; } @media (max-width: 900px) { .two { grid-template-columns:1fr; } }
+</style>
+</head>
+<body>
+<header><div class="hwrap">
+  <h1>⚡ Zaptec · Obfelden & Zorten</h1>
+  <span class="sub" id="updated"></span>
+  <button class="ghost" onclick="refreshAll()">Aktualisieren</button>
+</div></header>
+
+<div class="wrap">
+  <div class="grid g2" id="status"><div class="card sub">Lade Status…</div></div>
+
+  <div class="filters">
+    <div class="frow">
+      <label>Zeitraum
+        <select id="f-period">
+          <option value="all">Gesamte Historie</option>
+          <option value="ytd">Dieses Jahr</option>
+          <option value="ly">Letztes Jahr</option>
+          <option value="12m" selected>Letzte 12 Monate</option>
+          <option value="tm">Dieser Monat</option>
+          <option value="lm">Letzter Monat</option>
+          <option value="custom">Benutzerdefiniert…</option>
+        </select>
+      </label>
+      <label>Von <input type="date" id="f-from"></label>
+      <label>Bis <input type="date" id="f-to"></label>
+      <label>Station <div class="chips" id="f-station">
+        <span class="chip on" data-v="">Beide</span><span class="chip" data-v="Obfelden">Obfelden</span><span class="chip" data-v="Zorten">Zorten</span>
+      </div></label>
+      <label>Nutzer <select id="f-user"><option value="">Alle</option></select></label>
+      <label>Ladekarte <select id="f-card"><option value="">Alle</option></select></label>
+      <label>Tage <select id="f-days"><option value="">Alle</option><option value="wd">Mo–Fr</option><option value="we">Sa–So</option></select></label>
+      <label>Ladebeginn <select id="f-hour"><option value="">Jederzeit</option><option value="day">Tagsüber 07–22 Uhr</option><option value="night">Nachts 22–07 Uhr</option></select></label>
+      <label>Min. kWh <input type="number" id="f-min" min="0" step="1" style="width:80px" placeholder="0"></label>
+      <button class="ghost" onclick="resetFilters()">Zurücksetzen</button>
+      <button onclick="exportCsv()">CSV-Export</button>
+    </div>
+    <div class="active-f" id="active-f"></div>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+  <div id="msg"></div>
+
+  <div class="grid g-charts" style="margin-top:16px">
+    <div class="card">
+      <div class="ch-title"><h3>Pro Monat</h3>
+        <div class="seg" id="seg-month"><span class="on" data-v="chf">CHF</span><span data-v="kwh">kWh</span><span data-v="n">Sitzungen</span></div></div>
+      <div id="ch-month"></div>
+      <div class="legend"><span><i style="background:var(--obf)"></i>Obfelden</span><span><i style="background:var(--zor)"></i>Zorten</span></div>
+    </div>
+    <div class="card">
+      <div class="ch-title"><h3>Energie nach Tarifzeit</h3></div>
+      <div id="ch-tariff"></div>
+    </div>
+  </div>
+
+  <div class="grid g-charts2" style="margin-top:16px">
+    <div class="card">
+      <div class="ch-title"><h3>Kosten pro Nutzer</h3>
+        <div class="seg" id="seg-user"><span class="on" data-v="chf">CHF</span><span data-v="kwh">kWh</span></div></div>
+      <div id="ch-user"></div>
+    </div>
+    <div class="card">
+      <div class="ch-title"><h3>Ladebeginn nach Uhrzeit</h3><span class="sub">Anzahl Sitzungen</span></div>
+      <div id="ch-hour"></div>
+      <div class="legend"><span><i style="background:var(--obf)"></i>Obfelden</span><span><i style="background:var(--zor)"></i>Zorten</span></div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:16px">
+    <div class="ch-title"><h3>Ø Preis pro kWh (Rp., inkl. MWST) pro Monat</h3></div>
+    <div id="ch-price"></div>
+    <div class="legend"><span><i style="background:var(--obf)"></i>Obfelden</span><span><i style="background:var(--zor)"></i>Zorten</span></div>
+  </div>
+
+  <div class="two">
+    <div><h2>Pro Jahr</h2><div class="tbl" id="t-year"></div></div>
+    <div><h2>Pro Nutzer & Ladekarte</h2><div class="tbl" id="t-user"></div></div>
+  </div>
+
+  <h2>Ladesitzungen <span class="sub" id="count"></span></h2>
+  <div class="tbl">
+    <table>
+      <thead><tr>
+        <th data-k="charger">Station</th><th data-k="user">Nutzer</th><th data-k="tokenName">Ladekarte</th>
+        <th data-k="start">Eingesteckt</th><th data-k="charge_end_calc">Ladeende</th><th data-k="end">Ausgesteckt</th>
+        <th data-k="charge_h_calc" class="n">Ladedauer</th><th data-k="duration_h" class="n">Angesteckt</th>
+        <th data-k="energy_kwh" class="n">kWh</th><th data-k="cheap_share" class="n">günstig</th>
+        <th data-k="cost_chf" class="n">CHF</th><th data-k="price_rp_kwh" class="n">Rp/kWh</th><th data-k="flags">Hinweise</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="pager" id="pager"></div>
+  </div>
+
+  <p class="sub" style="margin-top:18px">
+    <b>Kostenmodell:</b> Die Energie wird gemäss den stündlichen Zählerständen des Chargers den tatsächlichen Ladezeiten zugeordnet
+    (in der letzten Stunde über die gemessene Spitzenleistung eingegrenzt; Sitzungen ohne Messwerte – mit ~ markiert – werden mit 11 kW ab Einstecken geschätzt).
+    Jede Minute wird mit dem zu diesem Zeitpunkt gültigen Tarif bewertet
+    (Energie + Netz + Abgaben, inkl. MWST; ohne fixe Grund-/Messgebühren).
+    Obfelden: EKZ 2022–2025 HT Mo–Fr 07–20 / NT, ab 2026 saisonal · Zorten: Vaz/Obervaz «Privat Doppelt» Tag 07–22 / Nacht.
+    Anpassbar in <code>tariffs.json</code>.
+  </p>
+</div>
+<div class="tip" id="tip"></div>
+<div id="lock"><form onsubmit="unlock(event)">
+  <h2>⚡ Zaptec · Laden</h2><div class="sub">Die Daten sind verschlüsselt. Bitte Passwort eingeben.</div>
+  <input type="password" id="pw" autocomplete="current-password" placeholder="Passwort" autofocus>
+  <label style="flex-direction:row;align-items:center;gap:6px;margin-bottom:12px"><input type="checkbox" id="pw-remember" style="width:auto;margin:0"> auf diesem Gerät merken</label>
+  <button>Entsperren</button><div class="err" id="pw-err" style="margin-top:8px"></div>
+</form></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const n = (v, d = 2) => v == null || isNaN(v) ? "–" : Number(v).toLocaleString("de-CH", {minimumFractionDigits:d, maximumFractionDigits:d});
+const dt = s => s ? new Date(s).toLocaleString("de-CH", {weekday:"short", day:"2-digit", month:"2-digit", year:"2-digit", hour:"2-digit", minute:"2-digit"}) : "–";
+const tm = s => s ? new Date(s).toLocaleTimeString("de-CH", {hour:"2-digit", minute:"2-digit"}) : "–";
+const hm = h => h == null ? "–" : `${Math.floor(h)}:${String(Math.round((h % 1) * 60)).padStart(2, "0")} h`;
+const COL = { Obfelden: "var(--obf)", Zorten: "var(--zor)" };
+const CHEAP = ["NT", "Nacht"], EXP = ["HT", "Tag"];
+const ZONE = { NT: ["Niedertarif", "var(--cheap)"], Nacht: ["Nacht", "var(--cheap)"], HT: ["Hochtarif", "var(--exp)"], Tag: ["Tag", "var(--exp)"],
+               Winter: ["Winter (saisonal)", "var(--win)"], Sommer: ["Sommer (saisonal)", "var(--sum)"], "Ø": ["Jahresdurchschnitt", "var(--avg)"] };
+const STATION_OF = { obfelden: "Obfelden", zorten: "Zorten" };
+
+let ALL = [], VIEW = [], sortKey = "start", sortDir = -1, page = 0, monthMetric = "chf", userMetric = "chf";
+const PAGE = 50;
+
+/* ---------- tooltip ---------- */
+const tip = $("tip");
+document.addEventListener("mousemove", e => {
+  const t = e.target.closest("[data-tip]");
+  if (!t) { tip.style.display = "none"; return; }
+  tip.innerHTML = t.getAttribute("data-tip"); tip.style.display = "block";
+  tip.style.left = Math.min(e.clientX + 12, innerWidth - tip.offsetWidth - 8) + "px"; tip.style.top = (e.clientY + 14) + "px";
+});
+
+/* ---------- status ---------- */
+const modeColor = m => ({ "3": "var(--green)", "2": "var(--amber)", "5": "var(--accent)" }[m] || "var(--muted)");
+function statusCard(c) {
+  if (c.error) return `<div class="card"><div class="st-name">${esc(c.name)}</div><p class="err">${esc(c.error)}</p></div>`;
+  return `<div class="card">
+    <div class="st-top"><span class="st-name"><span class="dot" style="background:${COL[c.name] || "#999"}"></span>${esc(c.name)}</span>
+      <span class="pill" style="background:${c.online ? "var(--green)" : "var(--red)"}">${c.online ? "online" : "offline"}</span></div>
+    <div class="st-mode" style="color:${modeColor(c.mode)}">● ${esc(c.mode_text)}</div>
+    <div class="sub">seit ${dt(c.mode_since)}</div>
+    <div class="st-big">${n(c.power_kw)} <small>kW aktuell</small></div>
+    <div class="sub">Laufende Sitzung: ${n(c.session_kwh)} kWh · Firmware ${esc(c.firmware || "–")}</div>
+  </div>`;
+}
+/* ---------- data source: local server or encrypted static file (GitHub Pages) ---------- */
+const STATIC = !!window.ZAPTEC_STATIC;
+let DATA = null;
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function decrypt(pw) {
+  const enc = await (await fetch("data.enc.json", { cache: "no-store" })).json();
+  const base = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveKey"]);
+  const key = await crypto.subtle.deriveKey({ name: "PBKDF2", salt: b64(enc.salt), iterations: enc.iter, hash: "SHA-256" },
+    base, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: b64(enc.iv) }, key, b64(enc.ct));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+async function unlock(e) {
+  if (e) e.preventDefault();
+  const pw = $("pw").value || sessionStorage.getItem("zpw") || localStorage.getItem("zpw");
+  if (!pw) { $("lock").style.display = "flex"; return; }
+  try {
+    $("pw-err").textContent = "Entschlüssle…";
+    DATA = await decrypt(pw);
+    sessionStorage.setItem("zpw", pw);
+    if ($("pw-remember").checked) localStorage.setItem("zpw", pw);
+    $("lock").style.display = "none"; $("pw-err").textContent = "";
+    loadStatus(); loadSessions();
+  } catch (err) {
+    sessionStorage.removeItem("zpw"); localStorage.removeItem("zpw");
+    $("lock").style.display = "flex"; $("pw-err").textContent = $("pw").value ? "Falsches Passwort." : "";
+  }
+}
+async function getStatus(force) {
+  if (STATIC) return DATA.status;
+  return (await fetch("/api/status" + (force ? "?force=1" : ""))).json();
+}
+async function getSessions(force) {
+  if (STATIC) return DATA.sessions;
+  const r = await fetch("/api/sessions?from=2019-01-01" + (force ? "&force=1" : ""));
+  const d = await r.json();
+  if (!r.ok) throw d.error || r.statusText;
+  return d;
+}
+function stamp() {
+  if (STATIC && DATA) return "Daten vom " + new Date(DATA.generated).toLocaleString("de-CH", {dateStyle:"medium", timeStyle:"short"});
+  return "Stand " + new Date().toLocaleTimeString("de-CH", {hour:"2-digit", minute:"2-digit"});
+}
+
+async function loadStatus(force) {
+  try {
+    const d = await getStatus(force);
+    $("status").innerHTML = Array.isArray(d) ? d.map(statusCard).join("") : `<div class="card err">${esc(d.error)}</div>`;
+    $("updated").textContent = stamp();
+  } catch (e) { $("status").innerHTML = `<div class="card err">${esc(e)}</div>`; }
+}
+
+/* ---------- data ---------- */
+async function loadSessions(force) {
+  $("msg").textContent = "Lade Ladehistorie…";
+  try {
+    const d = await getSessions(force);
+    ALL = d.filter(s => !(s.flags || "").includes("voided")).map(s => {
+      const tk = s.tariff_kwh || {}, tot = Object.values(tk).reduce((a, b) => a + b, 0);
+      const cheap = CHEAP.reduce((a, k) => a + (tk[k] || 0), 0), exp = EXP.reduce((a, k) => a + (tk[k] || 0), 0);
+      const st = new Date(s.start);
+      return { ...s, user: s.user || "(unbekannt)", _d: st, _month: s.start.slice(0, 7),
+               cheap_share: cheap + exp > 0 ? cheap / (cheap + exp) : null, _cheap: cheap, _exp: exp, _tot: tot };
+    });
+    $("msg").textContent = "";
+    fillSelects(); render();
+  } catch (e) { $("msg").innerHTML = `<span class="err">${esc(e)}</span>`; }
+}
+async function refreshAll() {
+  if (STATIC) { const pw = sessionStorage.getItem("zpw"); if (pw) { DATA = await decrypt(pw); } }
+  loadStatus(true); loadSessions(true);
+}
+
+/* ---------- filters ---------- */
+const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+function applyPeriod() {
+  const p = $("f-period").value, now = new Date(), y = now.getFullYear(), m = now.getMonth();
+  const set = (a, b) => { $("f-from").value = a ? iso(a) : ""; $("f-to").value = b ? iso(b) : ""; };
+  if (p === "all") set(null, null);
+  else if (p === "ytd") set(new Date(y, 0, 1), null);
+  else if (p === "ly") set(new Date(y - 1, 0, 1), new Date(y - 1, 11, 31));
+  else if (p === "12m") set(new Date(y, m - 11, 1), null);
+  else if (p === "tm") set(new Date(y, m, 1), null);
+  else if (p === "lm") set(new Date(y, m - 1, 1), new Date(y, m, 0));
+}
+function fillSelects() {
+  const fill = (id, vals, base) => {
+    const el = $(id), cur = el.value;
+    el.innerHTML = base + [...new Set(vals)].sort((a, b) => a.localeCompare(b)).map(v => `<option>${esc(v)}</option>`).join("");
+    el.value = [...el.options].some(o => o.value === cur) ? cur : "";
+  };
+  fill("f-user", ALL.map(s => s.user), '<option value="">Alle</option>');
+  fill("f-card", ALL.filter(s => s.tokenName).map(s => s.tokenName), '<option value="">Alle</option><option value="__none">ohne Ladekarte</option><option value="__any">mit Ladekarte</option>');
+}
+const station = () => $("f-station").querySelector(".chip.on").dataset.v;
+function filtered() {
+  const from = $("f-from").value ? new Date($("f-from").value + "T00:00:00") : null;
+  const to = $("f-to").value ? new Date($("f-to").value + "T23:59:59") : null;
+  const st = station(), u = $("f-user").value, c = $("f-card").value, days = $("f-days").value, hr = $("f-hour").value;
+  const min = parseFloat($("f-min").value) || 0;
+  return ALL.filter(s => {
+    if (from && s._d < from) return false;
+    if (to && s._d > to) return false;
+    if (st && s.charger !== st) return false;
+    if (u && s.user !== u) return false;
+    if (c === "__none" && s.tokenName) return false;
+    if (c === "__any" && !s.tokenName) return false;
+    if (c && !c.startsWith("__") && s.tokenName !== c) return false;
+    const wd = s._d.getDay();
+    if (days === "wd" && (wd === 0 || wd === 6)) return false;
+    if (days === "we" && wd > 0 && wd < 6) return false;
+    const h = s._d.getHours();
+    if (hr === "day" && !(h >= 7 && h < 22)) return false;
+    if (hr === "night" && h >= 7 && h < 22) return false;
+    return (s.energy_kwh || 0) >= min;
+  });
+}
+function activeFilters() {
+  const a = [];
+  if ($("f-from").value || $("f-to").value) a.push(`${$("f-from").value ? new Date($("f-from").value).toLocaleDateString("de-CH") : "Anfang"} – ${$("f-to").value ? new Date($("f-to").value).toLocaleDateString("de-CH") : "heute"}`);
+  if (station()) a.push(station());
+  if ($("f-user").value) a.push("Nutzer: " + $("f-user").value);
+  if ($("f-card").value) a.push("Karte: " + $("f-card").selectedOptions[0].text);
+  if ($("f-days").value) a.push($("f-days").selectedOptions[0].text);
+  if ($("f-hour").value) a.push($("f-hour").selectedOptions[0].text);
+  if (parseFloat($("f-min").value)) a.push("≥ " + $("f-min").value + " kWh");
+  $("active-f").innerHTML = a.map(x => `<span class="af">${esc(x)}</span>`).join("");
+}
+function resetFilters() {
+  $("f-period").value = "all"; applyPeriod();
+  ["f-user", "f-card", "f-days", "f-hour"].forEach(id => $(id).value = ""); $("f-min").value = "";
+  $("f-station").querySelectorAll(".chip").forEach((c, i) => c.classList.toggle("on", i === 0));
+  page = 0; render();
+}
+["f-user", "f-card", "f-days", "f-hour", "f-min"].forEach(id => $(id).addEventListener("input", () => { page = 0; render(); }));
+["f-from", "f-to"].forEach(id => $(id).addEventListener("input", () => { $("f-period").value = "custom"; page = 0; render(); }));
+$("f-period").addEventListener("change", () => { applyPeriod(); page = 0; render(); });
+$("f-station").addEventListener("click", e => {
+  const c = e.target.closest(".chip"); if (!c) return;
+  $("f-station").querySelectorAll(".chip").forEach(x => x.classList.toggle("on", x === c)); page = 0; render();
+});
+const seg = (id, fn) => $(id).addEventListener("click", e => {
+  const s = e.target.closest("span"); if (!s) return;
+  $(id).querySelectorAll("span").forEach(x => x.classList.toggle("on", x === s)); fn(s.dataset.v); render();
+});
+seg("seg-month", v => monthMetric = v); seg("seg-user", v => userMetric = v);
+
+/* ---------- charts (plain SVG) ---------- */
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); return Math.ceil(v / p * 2) / 2 * p; }
+function stackedBars(el, labels, series, fmt, height = 240) {
+  const W = 760, H = height, L = 48, B = 26, T = 8, R = 6;
+  const totals = labels.map((_, i) => series.reduce((a, s) => a + (s.values[i] || 0), 0));
+  const max = niceMax(Math.max(0, ...totals)), cw = (W - L - R) / Math.max(1, labels.length), bw = Math.max(2, Math.min(34, cw * .7));
+  let g = "";
+  for (let k = 0; k <= 4; k++) {
+    const y = T + (H - T - B) * (1 - k / 4), v = max * k / 4;
+    g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#eee"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${fmt(v, true)}</text>`;
+  }
+  const every = Math.ceil(labels.length / 14);
+  labels.forEach((lab, i) => {
+    let y0 = H - B; const x = L + cw * i + (cw - bw) / 2;
+    const parts = series.map(s => `${s.name}: ${fmt(s.values[i] || 0)}`).join("<br>");
+    series.forEach(s => {
+      const v = s.values[i] || 0, h = (H - T - B) * v / max;
+      if (h > 0) g += `<rect x="${x}" y="${y0 - h}" width="${bw}" height="${h}" fill="${s.color}" rx="2" data-tip="<b>${esc(lab.full || lab)}</b><br>${parts}<br>Total: ${fmt(totals[i])}"/>`;
+      y0 -= h;
+    });
+    if (i % every === 0) g += `<text x="${x + bw / 2}" y="${H - 8}" text-anchor="middle">${esc(lab.short || lab)}</text>`;
+  });
+  el.innerHTML = labels.length ? `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>` : `<div class="sub">Keine Daten</div>`;
+}
+function lines(el, labels, series, fmt, height = 200) {
+  const W = 1200, H = height, L = 48, B = 26, T = 10, R = 10;
+  const all = series.flatMap(s => s.values.filter(v => v != null));
+  if (!all.length) { el.innerHTML = `<div class="sub">Keine Daten</div>`; return; }
+  const max = niceMax(Math.max(...all)), min = 0, cw = (W - L - R) / Math.max(1, labels.length - 1 || 1);
+  const X = i => L + (labels.length === 1 ? (W - L - R) / 2 : cw * i), Y = v => T + (H - T - B) * (1 - (v - min) / (max - min));
+  let g = "";
+  for (let k = 0; k <= 4; k++) { const v = max * k / 4, y = Y(v); g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="#eee"/><text x="${L - 6}" y="${y + 4}" text-anchor="end">${fmt(v)}</text>`; }
+  const every = Math.ceil(labels.length / 18);
+  labels.forEach((lab, i) => { if (i % every === 0) g += `<text x="${X(i)}" y="${H - 8}" text-anchor="middle">${esc(lab.short)}</text>`; });
+  series.forEach(s => {
+    let d = "", pen = false;
+    s.values.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? "L" : "M") + X(i) + "," + Y(v); pen = true; });
+    g += `<path d="${d}" fill="none" stroke="${s.color}" stroke-width="2.5"/>`;
+    s.values.forEach((v, i) => { if (v != null) g += `<circle cx="${X(i)}" cy="${Y(v)}" r="3.5" fill="${s.color}" data-tip="<b>${esc(labels[i].full)}</b><br>${s.name}: ${fmt(v)} Rp/kWh"/>`; });
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%">${g}</svg>`;
+}
+function donut(el, parts, centerTop, centerSub) {
+  const tot = parts.reduce((a, p) => a + p.value, 0);
+  if (!tot) { el.innerHTML = `<div class="sub">Keine Daten</div>`; return; }
+  const R = 80, r = 52, C = 100; let a0 = -Math.PI / 2, g = "";
+  parts.forEach(p => {
+    const a1 = a0 + 2 * Math.PI * p.value / tot, big = a1 - a0 > Math.PI ? 1 : 0;
+    const pt = (rad, a) => `${C + rad * Math.cos(a)},${C + rad * Math.sin(a)}`;
+    const path = p.value >= tot ? `M${C},${C - R}A${R},${R} 0 1 1 ${C - .01},${C - R}L${C - .01},${C - r}A${r},${r} 0 1 0 ${C},${C - r}Z`
+      : `M${pt(R, a0)}A${R},${R} 0 ${big} 1 ${pt(R, a1)}L${pt(r, a1)}A${r},${r} 0 ${big} 0 ${pt(r, a0)}Z`;
+    g += `<path d="${path}" fill="${p.color}" data-tip="<b>${esc(p.name)}</b><br>${n(p.value, 0)} kWh · ${n(p.value / tot * 100, 0)}%"/>`;
+    a0 = a1;
+  });
+  g += `<text x="${C}" y="${C - 2}" text-anchor="middle" style="font-size:20px;font-weight:700;fill:var(--ink)">${centerTop}</text>
+        <text x="${C}" y="${C + 16}" text-anchor="middle">${centerSub}</text>`;
+  el.innerHTML = `<div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap"><svg viewBox="0 0 200 200" width="190">${g}</svg>
+    <div class="legend" style="flex-direction:column;gap:6px">${parts.map(p => `<span><i style="background:${p.color}"></i>${esc(p.name)} · <b style="color:var(--ink)">${n(p.value / tot * 100, 0)}%</b> (${n(p.value, 0)} kWh)</span>`).join("")}</div></div>`;
+}
+function hbars(el, rows, fmt) {
+  if (!rows.length) { el.innerHTML = `<div class="sub">Keine Daten</div>`; return; }
+  const max = Math.max(...rows.map(r => r.total)) || 1;
+  el.innerHTML = rows.slice(0, 10).map(r => `
+    <div style="display:grid;grid-template-columns:150px 1fr 90px;gap:10px;align-items:center;margin:6px 0;font-size:13px">
+      <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(r.name)}</span>
+      <span style="display:flex;height:14px;border-radius:4px;overflow:hidden;background:#f1efeb">
+        ${r.parts.map(p => `<span style="width:${p.value / max * 100}%;background:${p.color}" data-tip="<b>${esc(r.name)}</b><br>${esc(p.name)}: ${fmt(p.value)}"></span>`).join("")}
+      </span>
+      <b class="n" style="text-align:right">${fmt(r.total)}</b>
+    </div>`).join("");
+}
+
+/* ---------- render ---------- */
+function monthRange(view) {
+  if (!view.length) return [];
+  const ms = view.map(s => s._month).sort(), out = [];
+  let [y, m] = ms[0].split("-").map(Number); const [ey, em] = ms.at(-1).split("-").map(Number);
+  while (y < ey || (y === ey && m <= em)) { out.push(`${y}-${String(m).padStart(2, "0")}`); m++; if (m > 12) { m = 1; y++; } }
+  return out;
+}
+const MONTHS = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
+const mlabel = k => { const [y, m] = k.split("-"); return { short: `${MONTHS[m - 1]} ${y.slice(2)}`, full: `${MONTHS[m - 1]} ${y}` }; };
+
+function render() {
+  VIEW = filtered(); activeFilters();
+  const sum = (a, k) => a.reduce((x, s) => x + (s[k] || 0), 0);
+  const kwh = sum(VIEW, "energy_kwh"), chf = sum(VIEW, "cost_chf"), cheap = sum(VIEW, "_cheap"), exp = sum(VIEW, "_exp");
+  const chh = sum(VIEW, "charge_h_calc");
+  $("kpis").innerHTML = [
+    ["Sitzungen", VIEW.length.toLocaleString("de-CH"), ""],
+    ["Energie", n(kwh, 0) + " kWh", ""],
+    ["Kosten", "CHF " + n(chf), "inkl. MWST"],
+    ["Ø Preis", kwh ? n(chf / kwh * 100, 1) + " Rp" : "–", "pro kWh"],
+    ["Ø pro Sitzung", VIEW.length ? n(kwh / VIEW.length, 1) + " kWh" : "–", VIEW.length ? "CHF " + n(chf / VIEW.length) : ""],
+    ["Ladezeit", hm(chh), "effektiv, aus Zählerständen"],
+    ["Günstiger Tarif", cheap + exp ? n(cheap / (cheap + exp) * 100, 0) + " %" : "–", "Anteil NT/Nacht (wo vorhanden)"],
+  ].map(([l, v, s]) => `<div class="kpi"><span class="sub">${l}</span><b>${v}</b><span class="sub">${s}</span></div>`).join("");
+
+  // monthly bars
+  const months = monthRange(VIEW), idx = Object.fromEntries(months.map((m, i) => [m, i]));
+  const metric = { chf: s => s.cost_chf || 0, kwh: s => s.energy_kwh || 0, n: () => 1 }[monthMetric];
+  const fmtM = { chf: (v, ax) => (ax ? "" : "CHF ") + n(v, ax ? 0 : 2), kwh: (v, ax) => n(v, 0) + (ax ? "" : " kWh"), n: v => n(v, 0) }[monthMetric];
+  const ser = ["Obfelden", "Zorten"].map(st => ({ name: st, color: COL[st], values: months.map(() => 0) }));
+  VIEW.forEach(s => { const se = ser.find(x => x.name === s.charger); if (se) se.values[idx[s._month]] += metric(s); });
+  stackedBars($("ch-month"), months.map(mlabel), ser, fmtM);
+
+  // tariff donut
+  const zones = {};
+  VIEW.forEach(s => Object.entries(s.tariff_kwh || {}).forEach(([k, v]) => zones[k] = (zones[k] || 0) + v));
+  donut($("ch-tariff"), Object.entries(zones).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1])
+    .map(([k, v]) => ({ name: (ZONE[k] || [k])[0], color: (ZONE[k] || [0, "#999"])[1], value: v })),
+    cheap + exp ? n(cheap / (cheap + exp) * 100, 0) + "%" : n(kwh, 0), cheap + exp ? "günstig" : "kWh");
+
+  // per user
+  const um = userMetric === "chf" ? s => s.cost_chf || 0 : s => s.energy_kwh || 0;
+  const users = {};
+  VIEW.forEach(s => { const u = users[s.user] = users[s.user] || { Obfelden: 0, Zorten: 0 }; u[s.charger] = (u[s.charger] || 0) + um(s); });
+  hbars($("ch-user"), Object.entries(users).map(([name, v]) => ({ name, total: v.Obfelden + v.Zorten,
+    parts: ["Obfelden", "Zorten"].map(st => ({ name: st, value: v[st] || 0, color: COL[st] })) })).sort((a, b) => b.total - a.total),
+    userMetric === "chf" ? v => "CHF " + n(v) : v => n(v, 0) + " kWh");
+
+  // start hour histogram
+  const hours = [...Array(24).keys()];
+  const hs = ["Obfelden", "Zorten"].map(st => ({ name: st, color: COL[st], values: hours.map(() => 0) }));
+  VIEW.forEach(s => { const se = hs.find(x => x.name === s.charger); if (se) se.values[s._d.getHours()]++; });
+  stackedBars($("ch-hour"), hours.map(h => ({ short: String(h).padStart(2, "0"), full: `${String(h).padStart(2, "0")}:00–${String(h).padStart(2, "0")}:59` })), hs, v => n(v, 0), 200);
+
+  // price per month
+  const pr = ["Obfelden", "Zorten"].map(st => {
+    const k = months.map(() => 0), c = months.map(() => 0);
+    VIEW.filter(s => s.charger === st).forEach(s => { k[idx[s._month]] += s.energy_kwh || 0; c[idx[s._month]] += s.cost_chf || 0; });
+    return { name: st, color: COL[st], values: months.map((_, i) => k[i] ? c[i] / k[i] * 100 : null) };
+  });
+  lines($("ch-price"), months.map(mlabel), pr, v => n(v, 1));
+
+  tables(); rowsTable();
+}
+
+function tables() {
+  const grp = (keyf) => { const o = {}; VIEW.forEach(s => { const k = keyf(s), g = o[k] = o[k] || { n: 0, kwh: 0, chf: 0, cheap: 0, exp: 0 };
+    g.n++; g.kwh += s.energy_kwh || 0; g.chf += s.cost_chf || 0; g.cheap += s._cheap; g.exp += s._exp; }); return o; };
+  const share = g => g.cheap + g.exp ? n(g.cheap / (g.cheap + g.exp) * 100, 0) + " %" : "–";
+  const yr = grp(s => s.start.slice(0, 4) + "|" + s.charger);
+  $("t-year").innerHTML = `<table><thead><tr><th>Jahr</th><th>Station</th><th class="n">Sitz.</th><th class="n">kWh</th><th class="n">CHF</th><th class="n">Rp/kWh</th><th class="n">günstig</th></tr></thead><tbody>` +
+    Object.entries(yr).sort().reverse().map(([k, g]) => { const [y, st] = k.split("|");
+      return `<tr><td>${y}</td><td><span class="dot" style="background:${COL[st]}"></span> ${st}</td><td class="n">${g.n}</td><td class="n">${n(g.kwh, 0)}</td><td class="n"><b>${n(g.chf)}</b></td><td class="n">${g.kwh ? n(g.chf / g.kwh * 100, 1) : "–"}</td><td class="n">${share(g)}</td></tr>`; }).join("") + `</tbody></table>`;
+  const us = grp(s => s.user + "|" + (s.tokenName || "–") + "|" + s.charger);
+  $("t-user").innerHTML = `<table><thead><tr><th>Nutzer</th><th>Karte</th><th>Station</th><th class="n">Sitz.</th><th class="n">kWh</th><th class="n">CHF</th></tr></thead><tbody>` +
+    Object.entries(us).sort((a, b) => b[1].chf - a[1].chf).map(([k, g]) => { const [u, c, st] = k.split("|");
+      return `<tr style="cursor:pointer" onclick="pickUser('${esc(u).replace(/'/g, "\\'")}')"><td>${esc(u)}</td><td>${c === "–" ? "–" : `<span class="tag card">${esc(c)}</span>`}</td><td><span class="dot" style="background:${COL[st]}"></span> ${st}</td><td class="n">${g.n}</td><td class="n">${n(g.kwh, 0)}</td><td class="n"><b>${n(g.chf)}</b></td></tr>`; }).join("") + `</tbody></table>`;
+}
+window.pickUser = u => { $("f-user").value = u; page = 0; render(); scrollTo({ top: 0, behavior: "smooth" }); };
+
+function timeline(s) {
+  // plug-in → unplug bar with the actual charging window, plus measured energy per interval
+  const a = new Date(s.start), e = new Date(s.end || s.start), span = Math.max(1, e - a);
+  const cs = new Date(s.charge_start_calc || s.start), ce = new Date(s.charge_end_calc || s.start);
+  const l = Math.max(0, (cs - a) / span * 100), w = Math.max(0.5, Math.min(100 - l, (ce - cs) / span * 100));
+  const iv = (s.intervals || []).map(x => ({ t0: new Date(x.t0), t1: new Date(x.t1), kwh: x.kwh, kw: x.kw }));
+  let bars = "";
+  if (iv.length) {
+    const mx = Math.max(...iv.map(x => x.kw), 1);
+    bars = `<svg viewBox="0 0 700 74" width="100%" style="max-width:700px;display:block;margin-top:6px">` + iv.map(x => {
+      const x0 = (x.t0 - a) / span * 700, x1 = (x.t1 - a) / span * 700, h = x.kw / mx * 56;
+      return `<rect x="${x0}" y="${60 - h}" width="${Math.max(1, x1 - x0 - 1)}" height="${h}" fill="${COL[s.charger] || "#999"}" opacity=".8" data-tip="${tm(x.t0)}–${tm(x.t1)}: ${n(x.kwh)} kWh (Ø ${n(x.kw, 1)} kW)"/>`;
+    }).join("") + `<text x="0" y="72">${tm(s.start)}</text><text x="700" y="72" text-anchor="end">${tm(s.end)}</text></svg>
+    <div class="sub">Gemessene Energie pro Messintervall (Ø kW)</div>`;
+  }
+  return `<div style="margin:10px 0 4px" class="sub">Eingesteckt ${dt(s.start)} · Laden ${tm(s.charge_start_calc)}–${tm(s.charge_end_calc)} (${hm(s.charge_h_calc)}) · Ausgesteckt ${dt(s.end)} · ${esc(s.charge_model)}</div>
+    <div style="position:relative;height:14px;border-radius:7px;background:#ebe8e3;overflow:hidden;max-width:700px">
+      <div style="position:absolute;left:${l}%;width:${w}%;height:100%;background:${COL[s.charger] || "#999"}" data-tip="Laden: ${hm(s.charge_h_calc)}"></div></div>${bars}`;
+}
+function detail(s) {
+  const f = [["Kosten inkl. MWST", "CHF " + n(s.cost_chf)], ["Kosten exkl. MWST", "CHF " + n(s.cost_chf_excl_vat)],
+    ["Tarifzeiten", s.tariff_split], ["Tarifquelle", s.tariff_source], ["Kostenmodell", s.charge_model],
+    ["Nutzer", s.user], ["E-Mail", s.userEmail], ["Ladekarte", s.tokenName || "keine (App/Konto)"],
+    ["Ladebeginn", dt(s.charge_start_calc)], ["Ladeende", dt(s.charge_end_calc)], ["Effektive Ladedauer", hm(s.charge_h_calc)], ["Angesteckt", hm(s.duration_h)],
+    ["Gemessene Spitzenleistung", s.peak_kw ? n(s.peak_kw) + " kW" : "–"], ["Firmware", s.firmware], ["Sitzungs-ID", s.id]];
+  return `<div class="det">${f.map(([k, v]) => `<div><span>${k}:</span> ${esc(v ?? "–")}</div>`).join("")}</div>${timeline(s)}`;
+}
+function rowsTable() {
+  const rows = [...VIEW].sort((a, b) => { const x = a[sortKey] ?? "", y = b[sortKey] ?? ""; return (x > y ? 1 : x < y ? -1 : 0) * sortDir; });
+  const pages = Math.max(1, Math.ceil(rows.length / PAGE)); page = Math.min(page, pages - 1);
+  const slice = rows.slice(page * PAGE, page * PAGE + PAGE);
+  $("count").textContent = `(${rows.length})`;
+  $("rows").innerHTML = slice.map((s, i) => `
+    <tr class="s" onclick="toggle(${i})">
+      <td><span class="dot" style="background:${COL[s.charger]}"></span> ${esc(s.charger)}</td>
+      <td>${esc(s.user)}</td><td>${s.tokenName ? `<span class="tag card">${esc(s.tokenName)}</span>` : "–"}</td>
+      <td>${dt(s.start)}</td><td>${s.charge_measured ? "" : `<span class="sub" data-tip="keine Messwerte – geschätzt mit 11 kW">~</span>`}${tm(s.charge_end_calc)}</td><td>${dt(s.end)}</td>
+      <td class="n">${hm(s.charge_h_calc)}</td><td class="n sub">${hm(s.duration_h)}</td>
+      <td class="n">${n(s.energy_kwh)}</td>
+      <td class="n">${s.cheap_share == null ? `<span class="sub">${esc(Object.keys(s.tariff_kwh || {}).join("/"))}</span>` : `<span class="bar" data-tip="günstig ${n(s._cheap, 1)} kWh · teuer ${n(s._exp, 1)} kWh"><i style="width:${s.cheap_share * 100}%"></i></span>`}</td>
+      <td class="n"><b>${n(s.cost_chf)}</b></td><td class="n">${n(s.price_rp_kwh, 1)}</td>
+      <td>${(s.flags || "").split(",").filter(Boolean).map(f => `<span class="tag ${f}">${f}</span>`).join("")}</td>
+    </tr><tr class="d" id="d${i}" hidden><td colspan="13">${detail(s)}</td></tr>`).join("") ||
+    `<tr><td colspan="13" class="sub">Keine Sitzungen für diese Filter.</td></tr>`;
+  $("pager").innerHTML = pages > 1 ? `<button class="ghost" ${page ? "" : "disabled"} onclick="go(-1)">‹</button> Seite ${page + 1} / ${pages} <button class="ghost" ${page < pages - 1 ? "" : "disabled"} onclick="go(1)">›</button>` : "";
+}
+window.go = d => { page += d; rowsTable(); };
+window.toggle = i => { const r = $("d" + i); r.hidden = !r.hidden; };
+document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
+  const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : -1; sortKey = k; rowsTable();
+});
+
+/* ---------- CSV (exactly the filtered view) ---------- */
+function exportCsv() {
+  const cols = [["Station", "charger"], ["Nutzer", "user"], ["E-Mail", "userEmail"], ["Ladekarte", "tokenName"], ["Eingesteckt", "start"],
+    ["Ladebeginn", "charge_start_calc"], ["Ladeende", "charge_end_calc"], ["Ausgesteckt", "end"], ["Ladedauer h", "charge_h_calc"], ["Angesteckt h", "duration_h"],
+    ["kWh", "energy_kwh"], ["kWh günstig", "_cheap"], ["kWh teuer", "_exp"], ["Tarifzeiten", "tariff_split"], ["CHF inkl. MWST", "cost_chf"],
+    ["CHF exkl. MWST", "cost_chf_excl_vat"], ["Rp/kWh", "price_rp_kwh"], ["Tarifquelle", "tariff_source"], ["Hinweise", "flags"], ["Sitzungs-ID", "id"]];
+  const cell = v => { if (v == null) return ""; if (typeof v === "number") return String(Math.round(v * 1000) / 1000).replace(".", ".");
+    const s = String(v); return /[;"\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const rows = [...VIEW].sort((a, b) => a.start < b.start ? -1 : 1);
+  const csv = "\ufeff" + [cols.map(c => c[0]).join(";"), ...rows.map(s => cols.map(c => cell(s[c[1]])).join(";"))].join("\n");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+  a.download = `ladesessions${$("f-user").value ? "-" + $("f-user").value.replace(/\W+/g, "_") : ""}${station() ? "-" + station() : ""}.csv`;
+  a.click();
+}
+
+applyPeriod();
+if (STATIC) { unlock(); }
+else { loadStatus(); loadSessions(); setInterval(loadStatus, 30000); }
+</script>
+</body>
+</html>

@@ -1,0 +1,275 @@
+{
+  "_info": "Variable Strompreise in Rp./kWh EXKL. MWST (Energie + Netz + Abgaben). Regeln: erste passende gewinnt. days: 0=Mo..6=So, months: 1..12, from/to: Ortszeit Europe/Zurich. Jahre ohne Eintrag -> ElCom-Durchschnitt (H4) der Gemeinde bzw. für künftige Jahre der neueste Tarif als Schätzung. Fixe Monatsgebühren (Grund-/Messtarif) sind nicht enthalten, da sie unabhängig vom Laden anfallen.",
+  "vat_percent": {
+    "2022": 7.7,
+    "2023": 7.7,
+    "default": 8.1
+  },
+  "chargers": {
+    "obfelden": {
+      "municipality": "Obfelden ZH",
+      "bfs": 10,
+      "operator": "EKZ",
+      "years": {
+        "2022": {
+          "source": "EKZ-Tarife 2022 (EKZ Tarifsammlung 2022), EKZ Mixstrom + EKZ Netz 400F (HT Mo–Fr 07–20 Uhr)",
+          "url": "https://www.ekz.ch/dam/ekz/landing/ortsnetz/Winkel-OrtsNetz.pdf",
+          "rules": [
+            {
+              "label": "HT",
+              "days": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ],
+              "from": "07:00",
+              "to": "20:00",
+              "rate": 17.17
+            },
+            {
+              "label": "NT",
+              "rate": 12.87
+            }
+          ]
+        },
+        "2023": {
+          "source": "EKZ-Elektrizitätstarife 2023, EKZ Mixstrom + EKZ Netz 400F (HT Mo–Fr 07–20 Uhr)",
+          "url": "https://www.ekz.ch/dam/ekz/privatkunden/strom/tarife-und-agb/Tarifdokumente/tarife-2023/ekz-tarife-privatkunden-2023.pdf",
+          "rules": [
+            {
+              "label": "HT",
+              "days": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ],
+              "from": "07:00",
+              "to": "20:00",
+              "rate": 21.97
+            },
+            {
+              "label": "NT",
+              "rate": 17.97
+            }
+          ]
+        },
+        "2024": {
+          "source": "EKZ-Elektrizitätstarife 2024, EKZ Mixstrom + EKZ Netz 400F (HT Mo–Fr 07–20 Uhr)",
+          "rules": [
+            {
+              "label": "HT",
+              "days": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ],
+              "from": "07:00",
+              "to": "20:00",
+              "rate": 30.31
+            },
+            {
+              "label": "NT",
+              "rate": 28.82
+            }
+          ]
+        },
+        "2025": {
+          "source": "EKZ-Elektrizitätstarife 2025, EKZ Mixstrom + EKZ Netz 400F (HT Mo–Fr 07–20 Uhr)",
+          "rules": [
+            {
+              "label": "HT",
+              "days": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ],
+              "from": "07:00",
+              "to": "20:00",
+              "rate": 26.04
+            },
+            {
+              "label": "NT",
+              "rate": 24.84
+            }
+          ]
+        },
+        "2026": {
+          "source": "EKZ-Elektrizitätstarife 2026, EKZ Energie Erneuerbar + EKZ Netz 400ST (saisonal)",
+          "rules": [
+            {
+              "label": "Winter",
+              "months": [
+                1,
+                2,
+                3,
+                10,
+                11,
+                12
+              ],
+              "rate": 24.44
+            },
+            {
+              "label": "Sommer",
+              "rate": 20.14
+            }
+          ]
+        },
+        "2027": {
+          "source": "EKZ-Elektrizitätstarife 2027, EKZ Energie Erneuerbar + EKZ Netz 400ST (saisonal)",
+          "url": "https://www.ekz.ch/dam/ekz/angebote/strom/tarife/tarife-2027/ekz-tarife-privatkunden-2027.pdf",
+          "rules": [
+            {
+              "label": "Winter",
+              "months": [
+                1,
+                2,
+                3,
+                10,
+                11,
+                12
+              ],
+              "rate": 23.81
+            },
+            {
+              "label": "Sommer",
+              "rate": 19.61
+            }
+          ]
+        }
+      }
+    },
+    "zorten": {
+      "municipality": "Vaz/Obervaz GR (Zorten)",
+      "bfs": 3506,
+      "operator": "Gemeinde Vaz/Obervaz Werke",
+      "years": {
+        "2022": {
+          "source": "Vaz/Obervaz Werke Preisliste 2022, Privat Doppelt, ewo.basic (Tag 07–22 Uhr)",
+          "url": "https://www.vazobervaz.ch/assets/Verwaltung/Werke/Strom/Vertrieb/ewo-tarifblatt-2022-210824.pdf",
+          "rules": [
+            {
+              "label": "Tag",
+              "from": "07:00",
+              "to": "22:00",
+              "rate": 21.06
+            },
+            {
+              "label": "Nacht",
+              "rate": 15.06
+            }
+          ]
+        },
+        "2023": {
+          "source": "Vaz/Obervaz Werke Preisliste 2023 (Nachtrag), Privat Doppelt, ewo.basic (Tag 07–22 Uhr)",
+          "url": "https://www.vazobervaz.ch/assets/Uploads/Nachtrag-Gemeinde-Vaz-Obervaz-077-2022208-Strompreisliste-2023-.pdf",
+          "rules": [
+            {
+              "label": "Tag",
+              "from": "07:00",
+              "to": "22:00",
+              "rate": 24.36
+            },
+            {
+              "label": "Nacht",
+              "rate": 18.36
+            }
+          ]
+        },
+        "2024": {
+          "source": "Vaz/Obervaz Werke Preisliste 2024, Privat Doppelt, ewo.basic (Tag 07–22 Uhr)",
+          "url": "https://www.vazobervaz.ch/assets/Uploads/Gemeinde-Vaz-Obervaz-077-202302-Strompreisliste-2024-E3.pdf",
+          "rules": [
+            {
+              "label": "Tag",
+              "from": "07:00",
+              "to": "22:00",
+              "rate": 31.95
+            },
+            {
+              "label": "Nacht",
+              "rate": 25.95
+            }
+          ]
+        },
+        "2025": {
+          "source": "Vaz/Obervaz Werke Preisliste 2025, Privat Doppelt, ewo.basic (Tag 07–22 Uhr, inkl. 10% Messanteil auf NNE)",
+          "rules": [
+            {
+              "label": "Tag",
+              "from": "07:00",
+              "to": "22:00",
+              "rate": 34.13
+            },
+            {
+              "label": "Nacht",
+              "rate": 28.63
+            }
+          ]
+        },
+        "2026": {
+          "source": "Vaz/Obervaz Werke Preisliste 2026, Privat Doppelt, ewo.basic (Tag 07–22 Uhr)",
+          "rules": [
+            {
+              "label": "Tag",
+              "from": "07:00",
+              "to": "22:00",
+              "rate": 29.73
+            },
+            {
+              "label": "Nacht",
+              "rate": 24.73
+            }
+          ]
+        },
+        "2027": {
+          "source": "Vaz/Obervaz Werke Preisliste 2027, Privat Doppelt, ewo.basic (Tag 07–22 Uhr)",
+          "url": "https://www.vazobervaz.ch/assets/Uploads/Gemeinde-Vazobervaz-Werke-Strompreisliste-2027.pdf",
+          "rules": [
+            {
+              "label": "Tag",
+              "from": "07:00",
+              "to": "22:00",
+              "rate": 28.25
+            },
+            {
+              "label": "Nacht",
+              "rate": 23.25
+            }
+          ]
+        }
+      }
+    }
+  },
+  "elcom_fallback": {
+    "_info": "ElCom H4-Gesamtpreis exkl. MWST (Standardprodukt), wird live via LINDAS aktualisiert; diese Werte dienen als Offline-Reserve.",
+    "10": {
+      "2022": 17.084,
+      "2023": 21.878,
+      "2024": 31.609,
+      "2025": 27.506,
+      "2026": 24.136,
+      "2027": 23.872
+    },
+    "3506": {
+      "2022": 19.839,
+      "2023": 24.642,
+      "2024": 32.33,
+      "2025": 33.369,
+      "2026": 31.78,
+      "2027": 29.533
+    }
+  },
+  "charging_model": {
+    "_info": "measured: stündliche Zählerstände des Chargers; Ende in der letzten Stunde über die gemessene Spitzenleistung eingegrenzt. Sitzungen ohne Messwerte: konstante Leistung power_kw ab Einstecken. fixed_power: immer power_kw verwenden.",
+    "method": "measured",
+    "power_kw": 11
+  }
+}
