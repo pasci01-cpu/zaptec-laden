@@ -93,6 +93,13 @@
   tr.paid td { color:var(--muted); } tr.paid td b { color:var(--muted); }
   .ok { display:inline-flex; align-items:center; justify-content:center; width:22px; height:22px; border-radius:50%; background:var(--green); color:#fff; font-weight:700; font-size:13px; }
   .open { font-size:11px; font-weight:600; color:var(--amber); background:#fdf1dc; border-radius:99px; padding:2px 8px; }
+  button.pb { background:none; border:0; padding:0; cursor:pointer; font:inherit; }
+  button.pb:hover .open { background:#fbe3b8; } button.pb:hover .ok { filter:brightness(1.1); box-shadow:0 0 0 3px #d4f0df; }
+  button.pb[disabled] { cursor:wait; opacity:.5; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:10px 16px; border-radius:10px; font-size:14px; z-index:60; display:none; max-width:90vw; }
+  #tokdlg { position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:55; display:none; align-items:center; justify-content:center; }
+  #tokdlg form { background:#fff; border-radius:14px; padding:22px; width:min(520px, 92vw); }
+  #tokdlg ol { padding-left:18px; font-size:13.5px; color:var(--muted); } #tokdlg input { width:100%; margin:8px 0 12px; }
   tfoot td { background:#faf9f7; border-bottom:0; } .open-sum { color:var(--amber); }
   .two { display:grid; gap:16px; grid-template-columns:1fr 1fr; } @media (max-width: 900px) { .two { grid-template-columns:1fr; } }
 </style>
@@ -201,6 +208,20 @@
   </p>
 </div>
 <div class="tip" id="tip"></div>
+<div id="toast"></div>
+<div id="tokdlg"><form onsubmit="saveToken(event)">
+  <h3 style="margin:0 0 6px">Bezahlt-Status auf GitHub speichern</h3>
+  <div class="sub">Einmalig pro Gerät: ein GitHub-Token, das nur <code>zaptec-laden</code> ändern darf.</div>
+  <ol>
+    <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained token erstellen</a> (als <b>pasci01-cpu</b> angemeldet)</li>
+    <li>Repository access: <b>Only select repositories → zaptec-laden</b></li>
+    <li>Permissions → Repository → <b>Contents: Read and write</b></li>
+    <li>Token kopieren und hier einfügen</li>
+  </ol>
+  <input type="password" id="tok" placeholder="github_pat_…" autocomplete="off">
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="ghost" onclick="$('tokdlg').style.display='none'">Abbrechen</button><button>Speichern</button></div>
+  <div class="sub" style="margin-top:8px">Das Token bleibt nur in diesem Browser gespeichert.</div>
+</form></div>
 <div id="lock"><form onsubmit="unlock(event)">
   <h2>⚡ Zaptec · Laden</h2><div class="sub">Die Daten sind verschlüsselt. Bitte Passwort eingeben.</div>
   <input type="password" id="pw" autocomplete="current-password" placeholder="Passwort" autofocus>
@@ -542,7 +563,7 @@ function tables() {
   const yrRows = Object.entries(yr).sort().reverse().map(([k, g]) => { const [y, st] = k.split("|"), p = isPaid(y, st);
     if (p) done += g.chf; else open += g.chf;
     return `<tr${p ? ' class="paid"' : ""}><td>${y}</td><td><span class="dot" style="background:${COL[st]}"></span> ${st}</td><td class="n">${g.n}</td><td class="n">${n(g.kwh, 0)}</td><td class="n"><b>${n(g.chf)}</b></td><td class="n">${g.kwh ? n(g.chf / g.kwh * 100, 1) : "–"}</td><td class="n">${share(g)}</td>
-      <td class="c">${p ? '<span class="ok" title="bezahlt">✓</span>' : '<span class="open">offen</span>'}</td></tr>`; }).join("");
+      <td class="c">${STATIC ? `<button class="pb" title="${p ? "als offen markieren" : "als bezahlt markieren"}" onclick="togglePaid('${y}','${st}', this)">` : ""}${p ? '<span class="ok">✓</span>' : '<span class="open">offen</span>'}${STATIC ? "</button>" : ""}</td></tr>`; }).join("");
   $("t-year").innerHTML = `<table><thead><tr><th>Jahr</th><th>Station</th><th class="n">Sitz.</th><th class="n">kWh</th><th class="n">CHF</th><th class="n">Rp/kWh</th><th class="n">günstig</th><th class="c">Bezahlt</th></tr></thead><tbody>` +
     yrRows + `</tbody>` + (yrRows ? `<tfoot><tr><td colspan="4"><b>Offen</b> <span class="sub">· bezahlt CHF ${n(done)}</span></td><td class="n"><b class="open-sum">CHF ${n(open)}</b></td><td colspan="3"></td></tr></tfoot>` : "") + `</table>`;
   const us = grp(s => s.user + "|" + (s.tokenName || "–") + "|" + s.charger);
@@ -603,6 +624,65 @@ window.toggle = i => { const r = $("d" + i); r.hidden = !r.hidden; };
 document.querySelectorAll("th[data-k]").forEach(th => th.onclick = () => {
   const k = th.dataset.k; sortDir = sortKey === k ? -sortDir : -1; sortKey = k; rowsTable();
 });
+
+/* ---------- "Bezahlt" toggle → commits paid.json via GitHub API ---------- */
+const REPO = location.hostname.endsWith("github.io")
+  ? location.hostname.split(".")[0] + "/" + (location.pathname.split("/")[1] || "zaptec-laden") : "pasci01-cpu/zaptec-laden";
+const STATIONS = ["Obfelden", "Zorten"];
+let pending = null, queue = Promise.resolve();
+function toast(msg, ms = 5000) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms); }
+function nextPaid(paid, y, st) {
+  const cur = new Set(paid[y] === true ? STATIONS : (Array.isArray(paid[y]) ? paid[y] : []));
+  cur.has(st) ? cur.delete(st) : cur.add(st);
+  const out = { ...paid };
+  if (STATIONS.every(x => cur.has(x))) out[y] = true; else if (cur.size) out[y] = STATIONS.filter(x => cur.has(x)); else delete out[y];
+  return out;
+}
+const toB64 = str => { const b = new TextEncoder().encode(str); let s = ""; b.forEach(c => s += String.fromCharCode(c)); return btoa(s); };
+const fromB64 = b64 => new TextDecoder().decode(Uint8Array.from(atob(b64.replace(/\s/g, "")), c => c.charCodeAt(0)));
+async function gh(path, opts = {}) {
+  const r = await fetch("https://api.github.com/repos/" + REPO + path, { ...opts, headers: {
+    Authorization: "Bearer " + localStorage.getItem("ghtok"), Accept: "application/vnd.github+json", ...(opts.headers || {}) } });
+  if (r.status === 401 || r.status === 403 || r.status === 404) { const e = new Error("auth"); e.status = r.status; throw e; }
+  if (!r.ok) throw new Error("GitHub " + r.status + ": " + (await r.text()).slice(0, 200));
+  return r.json();
+}
+async function commitPaid(y, st) {
+  const cur = await gh("/contents/paid.json?ref=main");
+  const file = JSON.parse(fromB64(cur.content));
+  const info = file._info;
+  const paid = Object.fromEntries(Object.entries(file).filter(([k]) => !k.startsWith("_")));
+  const np = nextPaid(paid, y, st);
+  const sorted = Object.fromEntries(Object.keys(np).sort().map(k => [k, np[k]]));
+  const body = JSON.stringify(info ? { _info: info, ...sorted } : sorted, null, 2) + "\n";
+  const done = (np[y] === true || (Array.isArray(np[y]) && np[y].includes(st)));
+  await gh("/contents/paid.json", { method: "PUT", body: JSON.stringify({
+    message: `${y} ${st}: ${done ? "bezahlt" : "offen"} (via Webseite)`, content: toB64(body), sha: cur.sha, branch: "main" }) });
+  return np;
+}
+window.togglePaid = (y, st, btn) => {
+  if (!localStorage.getItem("ghtok")) { pending = [y, st]; $("tok").value = ""; $("tokdlg").style.display = "flex"; $("tok").focus(); return; }
+  if (btn) btn.disabled = true;
+  queue = queue.then(async () => {
+    try {
+      DATA.paid = await commitPaid(y, st);
+      render();
+      const isP = DATA.paid[y] === true || (Array.isArray(DATA.paid[y]) && DATA.paid[y].includes(st));
+      toast(`Gespeichert: ${y} ${st} = ${isP ? "bezahlt ✓" : "offen"}. GitHub baut die Seite in ~2 Min. neu.`);
+    } catch (e) {
+      if (btn) btn.disabled = false;
+      if (e.status) { localStorage.removeItem("ghtok"); pending = [y, st]; $("tokdlg").style.display = "flex";
+        toast("Token ungültig oder ohne Schreibrecht auf " + REPO + " – bitte neu eingeben."); }
+      else toast("Speichern fehlgeschlagen: " + e.message, 8000);
+    }
+  });
+};
+window.saveToken = e => {
+  e.preventDefault();
+  const t = $("tok").value.trim(); if (!t) return;
+  localStorage.setItem("ghtok", t); $("tokdlg").style.display = "none";
+  if (pending) { const [y, st] = pending; pending = null; togglePaid(y, st); }
+};
 
 /* ---------- CSV (exactly the filtered view) ---------- */
 function exportCsv() {
