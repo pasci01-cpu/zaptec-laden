@@ -32,6 +32,7 @@
   .dot { width:10px; height:10px; border-radius:50%; display:inline-block; }
   .pill { font-size:12px; padding:3px 10px; border-radius:99px; color:#fff; font-weight:600; }
   .st-mode { margin-top:10px; font-weight:600; }
+  .st-user { margin-top:8px; font-size:15px; }
   .st-big { font-size:28px; font-weight:750; margin-top:4px; }
   .st-big small { font-size:14px; color:var(--muted); font-weight:500; }
 
@@ -264,6 +265,7 @@ function statusCard(c) {
       <span class="pill" style="background:${c.online ? "var(--green)" : "var(--red)"}">${c.online ? "online" : "offline"}</span></div>
     <div class="st-mode" style="color:${modeColor(c.mode)}">● ${esc(c.mode_text)}</div>
     <div class="sub">seit ${dt(c.mode_since)}</div>
+    ${["2", "3", "5"].includes(String(c.mode)) && (c.user || c.auth_via) ? `<div class="st-user">👤 <b>${esc(c.user || "unbekannt")}</b>${c.auth_via ? ` <span class="sub">· ${esc(c.auth_via)}</span>` : ""}</div>` : ""}
     <div class="st-big">${n(c.power_kw)} <small>kW aktuell</small></div>
     <div class="sub">Laufende Sitzung: ${n(c.session_kwh)} kWh · Firmware ${esc(c.firmware || "–")}</div>
   </div>`;

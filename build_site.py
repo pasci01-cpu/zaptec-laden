@@ -40,20 +40,28 @@ def main():
         sys.exit("SITE_PASSWORD fehlt")
     z = Zaptec()
 
-    status = []
-    for cid, name in CHARGERS.values():
-        try:
-            status.append(z.status(cid))
-        except ZaptecError as e:
-            status.append({"id": cid, "name": name, "error": str(e)})
-
     start = datetime(2019, 1, 1, tzinfo=timezone.utc)
     end = datetime.now(timezone.utc) + timedelta(minutes=1)
     sessions = []
     for cid, _ in CHARGERS.values():
         sessions += z.sessions(cid, start, end)
-    sessions = [{k: v for k, v in s.items() if k not in DROP} for s in sessions]
     sessions.sort(key=lambda s: s["start"] or "", reverse=True)
+
+    # known users (newest first) to resolve who is charging right now
+    users = {}
+    for s in sessions:
+        uid = (s.get("userId") or "").lower()
+        if uid and uid not in users:
+            users[uid] = {"name": s.get("user"), "card": s.get("tokenName")}
+
+    status = []
+    for cid, name in CHARGERS.values():
+        try:
+            status.append(z.status(cid, users))
+        except ZaptecError as e:
+            status.append({"id": cid, "name": name, "error": str(e)})
+
+    sessions = [{k: v for k, v in s.items() if k not in DROP | {"userId"}} for s in sessions]
 
     paid_file = HERE / "paid.json"
     paid = {k: v for k, v in json.loads(paid_file.read_text(encoding="utf-8")).items()

@@ -13,6 +13,7 @@ Usage:
 import argparse
 import csv
 import json
+import re
 import os
 import sys
 import time
@@ -23,7 +24,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 API = "https://api.zaptec.com"
-USER_AGENT = "PasciZaptecApp/1.2"
+USER_AGENT = "PasciZaptecApp/1.3"
 HERE = Path(__file__).resolve().parent
 TOKEN_CACHE = HERE / ".token.json"
 
@@ -147,7 +148,8 @@ class Zaptec:
         return self._send(req)
 
     # ---- state ------------------------------------------------------------
-    def status(self, charger_id):
+    def status(self, charger_id, users=None):
+        """users: optional {user_id: {"name":..., "email":..., "card":...}} to resolve who is charging."""
         info = self.get("/api/chargers/" + charger_id) or {}
         rows = self.get("/api/chargers/{}/state".format(charger_id)) or []
         s = {r["StateId"]: r.get("ValueAsString") for r in rows}
@@ -161,7 +163,21 @@ class Zaptec:
 
         mode = str(s.get(710) or info.get("OperatingMode") or "0")
         online = (s.get(-2) == "1") if -2 in s else bool(info.get("IsOnline"))
+        # who is charging: state 722 = authentication code of the current session, e.g. "ble-<user-id>"
+        auth = s.get(722) if mode in ("2", "3", "5") else None
+        user, via = None, None
+        if auth:
+            kind, _, ident = str(auth).partition("-") if re.match(r"^[a-z]+-", str(auth)) else ("", "", str(auth))
+            via = {"ble": "App (Bluetooth)", "app": "App", "nfc": "Ladekarte", "rfid": "Ladekarte"}.get(kind.lower(), kind or None)
+            hit = (users or {}).get(ident.lower()) or (users or {}).get(str(auth).lower())
+            if hit:
+                user = hit.get("name")
+                if hit.get("card") and kind.lower() in ("nfc", "rfid"):
+                    via = "Ladekarte " + hit["card"]
         return {
+            "user": user,
+            "auth_via": via,
+            "auth_known": bool(user),
             "id": charger_id,
             "name": NAME_BY_ID.get(charger_id) or info.get("Name") or charger_id,
             "portal_name": info.get("Name"),
@@ -237,6 +253,7 @@ def enrich(s):
         "avg_kw": round(energy / dur_h, 2) if dur_h else None,
         "peak_kw": peak_kw,
         "user": user.get("fullName"),
+        "userId": user.get("id"),
         "userEmail": user.get("email"),
         "tokenName": s.get("tokenName"),
         "externalId": s.get("externalId"),
