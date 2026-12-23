@@ -109,6 +109,19 @@
   #tokdlg form { background:#fff; border-radius:14px; padding:22px; width:min(520px, 92vw); }
   #tokdlg ol { padding-left:18px; font-size:13.5px; color:var(--muted); } #tokdlg input { width:100%; margin:8px 0 12px; }
   tfoot td { background:#faf9f7; border-bottom:0; } .open-sum { color:var(--amber); }
+  .flabel { font-size:12px; color:var(--muted); display:flex; flex-direction:column; gap:3px; }
+  .ms { position:relative; }
+  .ms-btn { display:flex; align-items:center; justify-content:space-between; gap:8px; min-width:170px; max-width:240px; font:inherit; font-size:14px; font-weight:400;
+            padding:7px 9px; border:1px solid #d6d2cb; border-radius:9px; background:#fff; color:var(--ink); cursor:pointer; text-align:left; }
+  .ms-btn span:first-child { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .ms.on .ms-btn { border-color:var(--ink); box-shadow:0 0 0 1px var(--ink); }
+  .ms-car { color:var(--muted); font-size:11px; }
+  .ms-pop { position:absolute; z-index:30; top:calc(100% + 4px); left:0; min-width:220px; background:#fff; border:1px solid #d6d2cb; border-radius:10px;
+            box-shadow:0 8px 24px rgba(0,0,0,.14); padding:6px; max-height:340px; overflow:auto; }
+  .ms-acts { display:flex; gap:14px; padding:4px 8px 8px; border-bottom:1px solid var(--line); margin-bottom:4px; font-size:13px; }
+  .ms-acts a { color:var(--accent); text-decoration:none; font-weight:600; }
+  .ms-it { display:flex; flex-direction:row; align-items:center; gap:8px; padding:7px 8px; border-radius:7px; font-size:14px; color:var(--ink); cursor:pointer; }
+  .ms-it:hover { background:#f4f2ee; } .ms-it input { width:16px; height:16px; margin:0; accent-color:var(--ink); }
   .two { display:grid; gap:16px; grid-template-columns:1fr 1fr; } @media (max-width: 900px) { .two { grid-template-columns:1fr; } }
   /* mobile-only elements are hidden on desktop */
   .m-only { display:none; }
@@ -147,6 +160,9 @@
     .frow input, .frow select { width:100%; font-size:16px; } /* 16px avoids iOS zoom */
     .frow #f-min { width:100% !important; }
     .frow button { width:100%; padding:10px; }
+    .frow .flabel { grid-column:1 / -1; min-width:0; } .ms-btn { width:100%; max-width:none; font-size:16px; padding:9px 10px; }
+    .ms-pop { width:100%; max-height:50vh; } .ms-it { padding:10px 8px; font-size:16px; } .ms-it input { width:20px; height:20px; }
+    .frow .ms-btn { width:100%; }
     .active-f { margin-top:8px; }
 
     /* kpis */
@@ -215,7 +231,13 @@
       <label class="st-chips">Station <div class="chips" id="f-station">
         <span class="chip on" data-v="">Beide</span><span class="chip" data-v="Obfelden">Obfelden</span><span class="chip" data-v="Zorten">Zorten</span>
       </div></label>
-      <label>Nutzer <select id="f-user"><option value="">Alle</option></select></label>
+      <div class="flabel">Nutzer <div class="ms" id="f-user">
+        <button type="button" class="ms-btn" onclick="msToggle(event)"><span id="f-user-lbl">Alle</span><span class="ms-car">▾</span></button>
+        <div class="ms-pop" id="f-user-pop" hidden>
+          <div class="ms-acts"><a href="#" onclick="msAll(true);return false">Alle</a><a href="#" onclick="msAll(false);return false">Keine</a></div>
+          <div id="f-user-list"></div>
+        </div>
+      </div></div>
       <label>Ladekarte <select id="f-card"><option value="">Alle</option></select></label>
       <label>Tage <select id="f-days"><option value="">Alle</option><option value="wd">Mo–Fr</option><option value="we">Sa–So</option></select></label>
       <label>Ladebeginn <select id="f-hour"><option value="">Jederzeit</option><option value="day">Tagsüber 07–22 Uhr</option><option value="night">Nachts 22–07 Uhr</option></select></label>
@@ -442,26 +464,49 @@ function applyPeriod() {
   else if (p === "tm") set(new Date(y, m, 1), null);
   else if (p === "lm") set(new Date(y, m - 1, 1), new Date(y, m, 0));
 }
+/* ---------- user multi-select (all selected by default, untick to exclude) ---------- */
+let EXCL = new Set(JSON.parse(localStorage.getItem("zexcl") || "[]")), USERS = [];
+function userText() {
+  const sel = USERS.filter(u => !EXCL.has(u));
+  if (!EXCL.size) return "Alle";
+  if (!sel.length) return "Keine";
+  if (sel.length <= 2) return sel.join(", ");
+  if (EXCL.size <= 2) return "Alle ausser " + [...EXCL].join(", ");
+  return `${sel.length} von ${USERS.length}`;
+}
+function userLabel() { $("f-user-lbl").textContent = userText(); $("f-user").classList.toggle("on", EXCL.size > 0); }
+function userChanged() {
+  EXCL = new Set([...$("f-user-list").querySelectorAll("input")].filter(i => !i.checked).map(i => i.value));
+  localStorage.setItem("zexcl", JSON.stringify([...EXCL]));
+  userLabel(); page = 0; render();
+}
+window.msToggle = e => { e.stopPropagation(); const p = $("f-user-pop"); p.hidden = !p.hidden; };
+window.msAll = on => { $("f-user-list").querySelectorAll("input").forEach(i => i.checked = on); userChanged(); };
+document.addEventListener("click", e => { if (!e.target.closest("#f-user")) $("f-user-pop").hidden = true; });
+document.addEventListener("change", e => { if (e.target.closest("#f-user-list")) userChanged(); });
+
 function fillSelects() {
   const fill = (id, vals, base) => {
     const el = $(id), cur = el.value;
     el.innerHTML = base + [...new Set(vals)].sort((a, b) => a.localeCompare(b)).map(v => `<option>${esc(v)}</option>`).join("");
     el.value = [...el.options].some(o => o.value === cur) ? cur : "";
   };
-  fill("f-user", ALL.map(s => s.user), '<option value="">Alle</option>');
+  const users = [...new Set(ALL.map(s => s.user))].sort((a, b) => a.localeCompare(b));
+  $("f-user-list").innerHTML = users.map(u => `<label class="ms-it"><input type="checkbox" value="${esc(u)}" ${EXCL.has(u) ? "" : "checked"}> <span>${esc(u)}</span></label>`).join("");
+  USERS = users; userLabel();
   fill("f-card", ALL.filter(s => s.tokenName).map(s => s.tokenName), '<option value="">Alle</option><option value="__none">ohne Ladekarte</option><option value="__any">mit Ladekarte</option>');
 }
 const station = () => $("f-station").querySelector(".chip.on").dataset.v;
 function filtered() {
   const from = $("f-from").value ? new Date($("f-from").value + "T00:00:00") : null;
   const to = $("f-to").value ? new Date($("f-to").value + "T23:59:59") : null;
-  const st = station(), u = $("f-user").value, c = $("f-card").value, days = $("f-days").value, hr = $("f-hour").value;
+  const st = station(), c = $("f-card").value, days = $("f-days").value, hr = $("f-hour").value;
   const min = parseFloat($("f-min").value) || 0;
   return ALL.filter(s => {
     if (from && s._d < from) return false;
     if (to && s._d > to) return false;
     if (st && s.charger !== st) return false;
-    if (u && s.user !== u) return false;
+    if (EXCL.has(s.user)) return false;
     if (c === "__none" && s.tokenName) return false;
     if (c === "__any" && !s.tokenName) return false;
     if (c && !c.startsWith("__") && s.tokenName !== c) return false;
@@ -478,7 +523,7 @@ function activeFilters() {
   const a = [];
   if ($("f-from").value || $("f-to").value) a.push(`${$("f-from").value ? new Date($("f-from").value).toLocaleDateString("de-CH") : "Anfang"} – ${$("f-to").value ? new Date($("f-to").value).toLocaleDateString("de-CH") : "heute"}`);
   if (station()) a.push(station());
-  if ($("f-user").value) a.push("Nutzer: " + $("f-user").value);
+  if (EXCL.size) a.push("Nutzer: " + userText());
   if ($("f-card").value) a.push("Karte: " + $("f-card").selectedOptions[0].text);
   if ($("f-days").value) a.push($("f-days").selectedOptions[0].text);
   if ($("f-hour").value) a.push($("f-hour").selectedOptions[0].text);
@@ -489,10 +534,11 @@ function activeFilters() {
 }
 function resetFilters() {
   $("f-period").value = "all"; applyPeriod();
-  ["f-user", "f-card", "f-days", "f-hour"].forEach(id => $(id).value = ""); $("f-min").value = "";
+  ["f-card", "f-days", "f-hour"].forEach(id => $(id).value = ""); $("f-min").value = "";
+  EXCL.clear(); fillSelects();
   pickStation("");
 }
-["f-user", "f-card", "f-days", "f-hour", "f-min"].forEach(id => $(id).addEventListener("input", () => { page = 0; render(); }));
+["f-card", "f-days", "f-hour", "f-min"].forEach(id => $(id).addEventListener("input", () => { page = 0; render(); }));
 ["f-from", "f-to"].forEach(id => $(id).addEventListener("input", () => { $("f-period").value = "custom"; page = 0; render(); }));
 $("f-period").addEventListener("change", () => { applyPeriod(); page = 0; render(); });
 function pickStation(v) {
@@ -681,7 +727,7 @@ function tables() {
     Object.entries(us).sort((a, b) => b[1].chf - a[1].chf).map(([k, g]) => { const [u, c, st] = k.split("|");
       return `<tr style="cursor:pointer" onclick="pickUser('${esc(u).replace(/'/g, "\\'")}')"><td>${esc(u)}${c === "–" ? "" : ` <span class="tag card m-inline">${esc(c)}</span>`}</td><td class="hm">${c === "–" ? "–" : `<span class="tag card">${esc(c)}</span>`}</td><td><span class="dot" style="background:${COL[st]}"></span> ${st}</td><td class="n hm">${g.n}</td><td class="n hm">${n(g.kwh, 0)}</td><td class="n"><b>${n(g.chf)}</b></td></tr>`; }).join("") + `</tbody></table>`;
 }
-window.pickUser = u => { $("f-user").value = u; page = 0; render(); scrollTo({ top: 0, behavior: "smooth" }); };
+window.pickUser = u => { EXCL = new Set(USERS.filter(x => x !== u)); fillSelects(); page = 0; render(); scrollTo({ top: 0, behavior: "smooth" }); };
 
 function timeline(s) {
   // plug-in → unplug bar with the actual charging window, plus measured energy per interval
@@ -863,7 +909,8 @@ function exportCsv() {
   const csv = "\ufeff" + [cols.map(c => c[0]).join(";"), ...rows.map(s => cols.map(c => cell(s[c[1]])).join(";"))].join("\n");
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
-  a.download = `ladesessions${$("f-user").value ? "-" + $("f-user").value.replace(/\W+/g, "_") : ""}${station() ? "-" + station() : ""}.csv`;
+  const only = USERS.filter(u => !EXCL.has(u));
+  a.download = `ladesessions${EXCL.size && only.length === 1 ? "-" + only[0].replace(/\W+/g, "_") : EXCL.size ? "-auswahl" : ""}${station() ? "-" + station() : ""}.csv`;
   a.click();
 }
 
