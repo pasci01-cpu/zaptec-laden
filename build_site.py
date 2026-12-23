@@ -77,6 +77,8 @@ def main():
     html = html.replace("<script>\nconst $ =", "<script>window.ZAPTEC_STATIC = true;</script>\n<script>\nconst $ =", 1)
     (OUT / "index.html").write_text(html, encoding="utf-8")
     (OUT / ".nojekyll").write_text("")
+    if (HERE / "icons").exists():
+        shutil.copytree(HERE / "icons", OUT / "icons")
     print("Site gebaut: {} Sitzungen, {} kB verschlüsselt".format(
         len(sessions), (OUT / "data.enc.json").stat().st_size // 1024))
 
