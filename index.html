@@ -108,7 +108,7 @@
 <header><div class="hwrap">
   <h1>⚡ Zaptec · Obfelden & Zorten</h1>
   <span class="sub" id="updated"></span>
-  <button class="ghost" onclick="refreshAll()">Aktualisieren</button>
+  <button class="ghost" id="refresh-btn" onclick="refreshAll()">Aktualisieren</button>
 </div></header>
 
 <div class="wrap">
@@ -210,12 +210,13 @@
 <div class="tip" id="tip"></div>
 <div id="toast"></div>
 <div id="tokdlg"><form onsubmit="saveToken(event)">
-  <h3 style="margin:0 0 6px">Bezahlt-Status auf GitHub speichern</h3>
+  <h3 style="margin:0 0 6px">GitHub-Zugang für «Bezahlt» und «Aktualisieren»</h3>
   <div class="sub">Einmalig pro Gerät: ein GitHub-Token, das nur <code>zaptec-laden</code> ändern darf.</div>
   <ol>
     <li><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">github.com → Fine-grained token erstellen</a> (als <b>pasci01-cpu</b> angemeldet)</li>
     <li>Repository access: <b>Only select repositories → zaptec-laden</b></li>
-    <li>Permissions → Repository → <b>Contents: Read and write</b></li>
+    <li>Permissions → Repository → <b>Contents: Read and write</b> und <b>Actions: Read and write</b><br>
+      <span style="font-size:12px">(bestehendes Token: unter <a href="https://github.com/settings/personal-access-tokens" target="_blank" rel="noopener">Fine-grained tokens</a> bearbeiten und «Actions» ergänzen)</span></li>
     <li>Token kopieren und hier einfügen</li>
   </ol>
   <input type="password" id="tok" placeholder="github_pat_…" autocomplete="off">
@@ -336,7 +337,7 @@ async function loadSessions(force) {
   } catch (e) { $("msg").innerHTML = `<span class="err">${esc(e)}</span>`; }
 }
 async function refreshAll() {
-  if (STATIC) { const pw = sessionStorage.getItem("zpw"); if (pw) { DATA = await decrypt(pw); } }
+  if (STATIC) { triggerRebuild(); return; }
   loadStatus(true); loadSessions(true);
 }
 
@@ -645,7 +646,7 @@ async function gh(path, opts = {}) {
     Authorization: "Bearer " + localStorage.getItem("ghtok"), Accept: "application/vnd.github+json", ...(opts.headers || {}) } });
   if (r.status === 401 || r.status === 403 || r.status === 404) { const e = new Error("auth"); e.status = r.status; throw e; }
   if (!r.ok) throw new Error("GitHub " + r.status + ": " + (await r.text()).slice(0, 200));
-  return r.json();
+  return r.status === 204 ? null : r.json();
 }
 async function commitPaid(y, st) {
   const cur = await gh("/contents/paid.json?ref=main");
@@ -661,7 +662,7 @@ async function commitPaid(y, st) {
   return np;
 }
 window.togglePaid = (y, st, btn) => {
-  if (!localStorage.getItem("ghtok")) { pending = [y, st]; $("tok").value = ""; $("tokdlg").style.display = "flex"; $("tok").focus(); return; }
+  if (!localStorage.getItem("ghtok")) { askToken(() => togglePaid(y, st)); return; }
   if (btn) btn.disabled = true;
   queue = queue.then(async () => {
     try {
@@ -671,7 +672,7 @@ window.togglePaid = (y, st, btn) => {
       toast(`Gespeichert: ${y} ${st} = ${isP ? "bezahlt ✓" : "offen"}. GitHub baut die Seite in ~2 Min. neu.`);
     } catch (e) {
       if (btn) btn.disabled = false;
-      if (e.status) { localStorage.removeItem("ghtok"); pending = [y, st]; $("tokdlg").style.display = "flex";
+      if (e.status) { localStorage.removeItem("ghtok"); askToken(() => togglePaid(y, st));
         toast("Token ungültig oder ohne Schreibrecht auf " + REPO + " – bitte neu eingeben."); }
       else toast("Speichern fehlgeschlagen: " + e.message, 8000);
     }
@@ -681,8 +682,54 @@ window.saveToken = e => {
   e.preventDefault();
   const t = $("tok").value.trim(); if (!t) return;
   localStorage.setItem("ghtok", t); $("tokdlg").style.display = "none";
-  if (pending) { const [y, st] = pending; pending = null; togglePaid(y, st); }
+  if (pending) { const f = pending; pending = null; f(); }
 };
+function askToken(after) { pending = after; $("tok").value = ""; $("tokdlg").style.display = "flex"; $("tok").focus(); }
+
+/* ---------- "Aktualisieren": start the GitHub workflow, wait, reload ---------- */
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let refreshing = false;
+async function triggerRebuild() {
+  if (refreshing) return;
+  if (!localStorage.getItem("ghtok")) { askToken(triggerRebuild); return; }
+  const btn = $("refresh-btn"), before = DATA && DATA.generated, t0 = Date.now();
+  const setBtn = txt => { btn.textContent = txt; btn.disabled = !!refreshing; };
+  refreshing = true; setBtn("Starte…");
+  try {
+    await gh("/actions/workflows/pages.yml/dispatches", { method: "POST", body: JSON.stringify({ ref: "main" }) });
+    toast("Aktualisierung gestartet – Zaptec-Daten werden geholt (ca. 2–3 Min.).", 8000);
+    // wait for the run that we just started to finish
+    let run = null;
+    for (let i = 0; i < 60; i++) {
+      await sleep(i < 3 ? 4000 : 8000);
+      const r = await gh("/actions/workflows/pages.yml/runs?event=workflow_dispatch&per_page=5");
+      run = (r.workflow_runs || []).find(x => Date.parse(x.created_at) >= t0 - 60000);
+      const secs = Math.round((Date.now() - t0) / 1000);
+      setBtn(run && run.status === "in_progress" ? `Läuft… ${secs}s` : `Warte… ${secs}s`);
+      if (run && run.status === "completed") break;
+    }
+    if (!run || run.status !== "completed") throw new Error("Zeitüberschreitung – bitte später neu laden.");
+    if (run.conclusion !== "success") throw new Error(`Lauf fehlgeschlagen (${run.conclusion}). Details: ${run.html_url}`);
+    // Pages can take a few seconds to serve the new file
+    const pw = sessionStorage.getItem("zpw");
+    for (let i = 0; i < 12; i++) {
+      const d = await decrypt(pw);
+      if (d.generated !== before) { DATA = d; break; }
+      await sleep(5000);
+    }
+    loadStatus(); loadSessions();
+    toast("Aktualisiert: " + stamp(), 6000);
+  } catch (e) {
+    if (e.status) {
+      localStorage.removeItem("ghtok"); refreshing = false; setBtn("Aktualisieren");
+      askToken(triggerRebuild);
+      toast("Das Token braucht zusätzlich «Actions: Read and write» für " + REPO + ".", 9000);
+      return;
+    }
+    toast("Aktualisieren fehlgeschlagen: " + e.message, 10000);
+  }
+  refreshing = false; setBtn("Aktualisieren");
+}
 
 /* ---------- CSV (exactly the filtered view) ---------- */
 function exportCsv() {
