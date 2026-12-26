@@ -3,7 +3,7 @@
 Status, Ladehistorie und Stromkosten der Zaptec-Ladestationen **Obfelden** und **Zorten**.
 
 - **Online (GitHub Pages):** https://pasci01-cpu.github.io/zaptec-laden/ – passwortgeschützt.
-  Ein GitHub-Actions-Job holt die Daten wöchentlich (Montag früh) über die Zaptec-API, berechnet die Kosten
+  Ein GitHub-Actions-Job holt die Daten täglich (morgens) über die Zaptec-API, berechnet die Kosten
   und veröffentlicht sie **AES-256-verschlüsselt** (Schlüssel = PBKDF2 aus dem Seiten-Passwort).
   Im Repository liegen keine Daten und keine Zugangsdaten.
 - **Lokal (live):** `python3 app.py` → http://127.0.0.1:8765 (Zugangsdaten in `.env`, siehe `.env.example`).

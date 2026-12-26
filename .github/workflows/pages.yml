@@ -2,7 +2,7 @@ name: Daten aktualisieren & veröffentlichen
 
 on:
   schedule:
-    - cron: "0 5 * * 1"   # jeden Montag 05:00 UTC (06:00/07:00 Schweizer Zeit)
+    - cron: "0 5 * * *"   # täglich 05:00 UTC (06:00/07:00 Schweizer Zeit)
   workflow_dispatch:       # manuell starten: Actions → "Run workflow"
   push:
     branches: [main]
